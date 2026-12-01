@@ -1,0 +1,10 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "packageRules": [
+    {
+      "description": "Tailwind 4 moves the PostCSS plugin to @tailwindcss/postcss and needs a CSS-first config; keep 3.x until the port is done",
+      "matchPackageNames": ["tailwindcss"],
+      "allowedVersions": "<4"
+    }
+  ]
+}
