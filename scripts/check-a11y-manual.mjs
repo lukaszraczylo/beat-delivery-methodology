@@ -462,6 +462,11 @@ const PAGE_CHECKS = `(() => {
   for (const element of scopeRoot.querySelectorAll('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')) {
     const style = getComputedStyle(element)
     if (style.display === 'none' || style.visibility === 'hidden') continue
+    // A disabled control is not focusable by design. A tab list uses a roving
+    // tabindex: only the selected tab takes Tab, the others take the arrow keys.
+    if (element.disabled === true) continue
+    const role = element.getAttribute('role')
+    if (role === 'tablist' || (role === 'tab' && element.getAttribute('aria-selected') !== 'true')) continue
     // An element inside a hidden ancestor has no box, so it cannot take
     // focus: the desktop navigation is hidden on small screens.
     if (element.getClientRects().length === 0) continue

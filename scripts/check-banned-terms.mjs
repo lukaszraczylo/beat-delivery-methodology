@@ -111,6 +111,11 @@ function isLocator (text) {
   return /^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(text) || text.startsWith('/') || /^mailto:/i.test(text)
 }
 
+/** A literal right after "from", "import" or "import(" names a package or file, it is not copy. */
+function isModuleSpecifier (text, contentStart) {
+  return /\b(?:from|import)\s*\(?\s*$/.test(text.slice(Math.max(0, contentStart - 24), contentStart - 1))
+}
+
 /** The text of the string literals in a code range, with their absolute offsets. */
 function codeStrings (text, start, end) {
   const pieces = []
@@ -173,7 +178,9 @@ function codeStrings (text, start, end) {
     }
     index++
   }
-  return pieces.filter((piece) => piece.text !== '' && !isLocator(piece.text))
+  return pieces.filter(
+    (piece) => piece.text !== '' && !isLocator(piece.text) && !isModuleSpecifier(text, piece.start)
+  )
 }
 
 /** The region of a Vue file's <template> block, or null. */

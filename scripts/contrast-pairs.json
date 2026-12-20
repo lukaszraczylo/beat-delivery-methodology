@@ -1,150 +1,92 @@
 {
   "comment": [
-    "The foreground/background pairs of the theme token contract that the",
-    "contrast harness measures. Every pair names the CSS custom properties",
-    "it reads, so a reviewer can check the list against the token file",
-    "without running anything.",
+    "The foreground/background pairs that the contrast harness measures.",
+    "Each pair names two CSS custom properties. The harness resolves them to sRGB",
+    "in the built site, once in the light and once in the dark colour scheme.",
     "",
     "The category fixes the WCAG 2.2 threshold the harness applies:",
     "  body-text    4.5:1  (WCAG 1.4.3, normal-size text)",
     "  large-text   3:1    (WCAG 1.4.3, large-scale text)",
     "  ui-component 3:1    (WCAG 1.4.11, component boundaries)",
     "",
-    "Every pair also states its own threshold, so the list carries the",
-    "requirement in full and can be reviewed without the harness. The",
-    "harness rejects a pair whose threshold disagrees with its category.",
+    "Every pair also states its own threshold. The harness rejects a pair",
+    "whose threshold disagrees with its category.",
     "",
-    "A pair is checked in both themes: the light values come from the :root",
-    "block and the dark values from the .dark block of the token file."
+    "Not measured: --border. It draws decorative hairline dividers, and every",
+    "control it frames also has a text label, so WCAG 1.4.11 does not require 3:1."
   ],
   "pairs": [
-    {
-      "id": "body-text-on-background",
-      "category": "body-text",
-      "threshold": 4.5,
-      "foreground": "--color-text-body",
-      "background": "--color-background",
-      "surface": "Body copy on the page background"
-    },
-    {
-      "id": "body-text-on-muted",
-      "category": "body-text",
-      "threshold": 4.5,
-      "foreground": "--color-text-body",
-      "background": "--color-muted",
-      "surface": "Body copy on a muted surface (card, code block, inset panel)"
-    },
     {
       "id": "foreground-on-background",
       "category": "body-text",
       "threshold": 4.5,
-      "foreground": "--color-foreground",
-      "background": "--color-background",
-      "surface": "Primary text and headings on the page background"
+      "foreground": "--foreground",
+      "background": "--background",
+      "surface": "Body copy and headings on the page background"
     },
     {
       "id": "foreground-on-muted",
       "category": "body-text",
       "threshold": 4.5,
-      "foreground": "--color-foreground",
-      "background": "--color-muted",
-      "surface": "Primary text and headings on a muted surface"
+      "foreground": "--foreground",
+      "background": "--muted",
+      "surface": "Body copy on a muted band"
     },
     {
       "id": "muted-foreground-on-background",
       "category": "body-text",
       "threshold": 4.5,
-      "foreground": "--color-muted-foreground",
-      "background": "--color-background",
-      "surface": "Secondary text (captions, metadata, helper text) on the page background"
+      "foreground": "--muted-foreground",
+      "background": "--background",
+      "surface": "Secondary text on the page background"
     },
     {
       "id": "muted-foreground-on-muted",
       "category": "body-text",
       "threshold": 4.5,
-      "foreground": "--color-muted-foreground",
-      "background": "--color-muted",
-      "surface": "Secondary text on a muted surface"
+      "foreground": "--muted-foreground",
+      "background": "--muted",
+      "surface": "Secondary text on a muted band"
     },
     {
-      "id": "accent-text-on-background",
+      "id": "primary-on-background",
       "category": "body-text",
       "threshold": 4.5,
-      "foreground": "--color-accent",
-      "background": "--color-background",
-      "surface": "Link and emphasis text on the page background"
+      "foreground": "--primary",
+      "background": "--background",
+      "surface": "Eyebrows and links in the primary colour on the page background"
     },
     {
-      "id": "accent-text-on-muted",
+      "id": "primary-on-muted",
       "category": "body-text",
       "threshold": 4.5,
-      "foreground": "--color-accent",
-      "background": "--color-muted",
-      "surface": "Link and emphasis text on a muted surface"
+      "foreground": "--primary",
+      "background": "--muted",
+      "surface": "Primary-colour text on a muted band"
     },
     {
-      "id": "accent-foreground-on-accent",
+      "id": "primary-foreground-on-primary",
       "category": "body-text",
       "threshold": 4.5,
-      "foreground": "--color-accent-foreground",
-      "background": "--color-accent",
-      "surface": "Label text on an accent-filled button or badge"
+      "foreground": "--primary-foreground",
+      "background": "--primary",
+      "surface": "Text on a filled primary control"
     },
     {
-      "id": "large-text-on-background",
-      "category": "large-text",
-      "threshold": 3,
-      "foreground": "--color-text-large",
-      "background": "--color-background",
-      "surface": "Large headings on the page background"
-    },
-    {
-      "id": "large-text-on-muted",
-      "category": "large-text",
-      "threshold": 3,
-      "foreground": "--color-text-large",
-      "background": "--color-muted",
-      "surface": "Large headings on a muted surface"
-    },
-    {
-      "id": "border-on-background",
+      "id": "primary-boundary-on-background",
       "category": "ui-component",
       "threshold": 3,
-      "foreground": "--color-border",
-      "background": "--color-background",
-      "surface": "Control and card boundary on the page background"
+      "foreground": "--primary",
+      "background": "--background",
+      "surface": "Filled bars, active rules and focus ring"
     },
     {
-      "id": "border-on-muted",
+      "id": "destructive-on-background",
       "category": "ui-component",
       "threshold": 3,
-      "foreground": "--color-border",
-      "background": "--color-muted",
-      "surface": "Control and card boundary on a muted surface"
-    },
-    {
-      "id": "accent-boundary-on-background",
-      "category": "ui-component",
-      "threshold": 3,
-      "foreground": "--color-accent",
-      "background": "--color-background",
-      "surface": "Accent control edge and focus indicator on the page background"
-    },
-    {
-      "id": "accent-boundary-on-muted",
-      "category": "ui-component",
-      "threshold": 3,
-      "foreground": "--color-accent",
-      "background": "--color-muted",
-      "surface": "Accent control edge on a muted surface"
-    },
-    {
-      "id": "foreground-boundary-on-background",
-      "category": "ui-component",
-      "threshold": 3,
-      "foreground": "--color-foreground",
-      "background": "--color-background",
-      "surface": "Strong control edge (input outline, toggle track) on the page background"
+      "foreground": "--destructive",
+      "background": "--background",
+      "surface": "Looks-like rule on the anti-patterns page"
     }
   ]
 }

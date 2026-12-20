@@ -6,8 +6,8 @@
  * the WCAG 2.2 contrast ratio of every foreground/background pair of the
  * theme token contract, in the light theme and in the dark theme.
  *
- * The token values come from the token stylesheet: the `:root` block holds
- * the light values and the `.dark` block holds the dark values. The pairs
+ * The token values are the computed custom properties of the built site, read
+ * in a real browser once per colour scheme. The pairs
  * come from a separate data file (scripts/contrast-pairs.json by default),
  * so the list of measured pairs is reviewable on its own.
  *
@@ -17,20 +17,24 @@
  *   UI component     3:1     (SC 1.4.11 Non-text Contrast)
  *
  * Usage:
- *   node scripts/check-contrast.mjs [--tokens <file>] [--pairs <file>]
+ *   node scripts/check-contrast.mjs [--dist <dir>] [--browser <path>] [--pairs <file>]
  *                                  [--json] [--help]
  *
  * Exit codes: 0 = every pair meets its threshold, 1 = at least one pair is
  * below its threshold, 2 = bad usage or I/O error.
  */
 
-import { readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { createRequire } from 'node:module'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(SCRIPT_DIR, '..')
-const DEFAULT_TOKENS = join(REPO_ROOT, 'public', 'src', 'main.css')
+const DEFAULT_DIST = join(REPO_ROOT, 'public', 'dist')
+const SITE_REQUIRE = createRequire(join(REPO_ROOT, 'public', 'package.json'))
+const CONTENT_TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
 const DEFAULT_PAIRS = join(SCRIPT_DIR, 'contrast-pairs.json')
 
 /** The WCAG 2.2 minimum for each pair category. */
@@ -44,7 +48,8 @@ const THEMES = ['light', 'dark']
 
 const usage = `Usage: node scripts/check-contrast.mjs [options]
 
-  --tokens <file>   token stylesheet to read (default: public/src/main.css)
+  --dist <dir>      built site to read the computed tokens from (default: public/dist)
+  --browser <path>  Chromium executable to drive
   --pairs <file>    pair list to read (default: scripts/contrast-pairs.json)
   --json            print the measurements as JSON instead of a table
   --help            print this text
@@ -136,42 +141,62 @@ function contrastRatio (foreground, background) {
 /* ------------------------------------------------------------- token file */
 
 /**
- * Read the custom properties of one block of a stylesheet.
+ * Read the computed colour tokens of both themes from the built site.
  *
- * The block is selected by its selector, so the same reader finds the light
- * values in `:root` and the dark values in `.dark`.
+ * The palette that the reader sees is assembled at run time from the
+ * component library, so a stylesheet cannot state it. The page is loaded in
+ * each colour scheme, and each token is resolved to sRGB through a canvas.
  */
-function readBlock (css, selector) {
-  const pattern = new RegExp(`(^|[}\\s,])${selector.replace('.', '\\.')}\\s*\\{`, 'm')
-  const match = pattern.exec(css)
-  if (!match) throw new Error(`no "${selector}" block in the token file`)
-
-  const start = match.index + match[0].length
-  const end = css.indexOf('}', start)
-  if (end === -1) throw new Error(`unterminated "${selector}" block in the token file`)
-
-  const values = new Map()
-  for (const entry of css.slice(start, end).split(';')) {
-    const declaration = entry.trim()
-    if (declaration === '' || declaration.startsWith('/*')) continue
-    const colon = declaration.indexOf(':')
-    if (colon === -1) continue
-    values.set(declaration.slice(0, colon).trim(), declaration.slice(colon + 1).trim())
-  }
-  return values
-}
-
-/** The token values of both themes, read from the token stylesheet. */
-function readTokens (tokenPath) {
-  let css
+async function readTokens (distDir, browserPath, tokenNames) {
+  if (!existsSync(join(distDir, 'index.html'))) throw new Error(`no built site in ${distDir}; run the build first`)
+  const { chromium } = SITE_REQUIRE('playwright-core')
+  const server = createServer((request, response) => {
+    const path = new URL(request.url, 'http://localhost').pathname
+    const file = join(distDir, path === '/' ? 'index.html' : path)
+    if (!file.startsWith(distDir) || !existsSync(file) || !statSync(file).isFile()) {
+      response.writeHead(404).end()
+      return
+    }
+    response.writeHead(200, { 'content-type': CONTENT_TYPES[file.slice(file.lastIndexOf('.'))] ?? 'application/octet-stream' })
+    response.end(readFileSync(file))
+  })
+  await new Promise((done) => server.listen(0, '127.0.0.1', done))
+  const origin = `http://127.0.0.1:${server.address().port}`
+  const launchOptions = { args: ['--no-sandbox'] }
+  if (browserPath !== null) launchOptions.executablePath = browserPath
+  const browser = await chromium.launch(launchOptions)
   try {
-    css = readFileSync(tokenPath, 'utf8')
-  } catch {
-    throw new Error(`cannot read token file: ${tokenPath}`)
+    const tokens = {}
+    for (const theme of THEMES) {
+      const context = await browser.newContext({ colorScheme: theme })
+      const page = await context.newPage()
+      await page.goto(`${origin}/#/`, { waitUntil: 'networkidle' })
+      const entries = await page.evaluate((names) => {
+        const canvas = document.createElement('canvas')
+        canvas.width = canvas.height = 1
+        const ctx = canvas.getContext('2d', { willReadFrequently: true })
+        const root = getComputedStyle(document.documentElement)
+        return names.map((name) => {
+          const raw = root.getPropertyValue(name).trim()
+          if (raw === '') return [name, null]
+          ctx.clearRect(0, 0, 1, 1)
+          ctx.fillStyle = '#000'
+          ctx.fillStyle = raw
+          ctx.fillRect(0, 0, 1, 1)
+          const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
+          return [name, `rgba(${r}, ${g}, ${b}, ${(a / 255).toFixed(3)})`]
+        })
+      }, tokenNames)
+      const applied = await page.evaluate(() => document.documentElement.classList.contains('dark') ? 'dark' : 'light')
+      if (applied !== theme) throw new Error(`asked for the ${theme} theme but the site applied ${applied}`)
+      tokens[theme] = new Map(entries.filter(([, value]) => value !== null))
+      await context.close()
+    }
+    return tokens
+  } finally {
+    await browser.close()
+    server.close()
   }
-  const light = readBlock(css, ':root')
-  const dark = readBlock(css, '.dark')
-  return { light, dark }
 }
 
 /* -------------------------------------------------------------- pair list */
@@ -285,7 +310,7 @@ const formatRatio = (ratio) => (ratio === null ? 'n/a' : `${ratio.toFixed(2)}:1`
 
 function printTable (results, tokenPath, pairsPath) {
   const shown = (file) => relative(process.cwd(), file) || file
-  console.log(`check-contrast: token file ${shown(tokenPath)}`)
+  console.log(`check-contrast: built site ${shown(tokenPath)}`)
   console.log(`check-contrast: pair list  ${shown(pairsPath)}`)
   console.log(`check-contrast: ${results.length} pair(s) measured in ${THEMES.length} theme(s)`)
   console.log('')
@@ -324,12 +349,12 @@ function failures (results) {
 
 /* -------------------------------------------------------------------- main */
 
-function main (argv) {
+async function main (argv) {
   if (argv.includes('--help') || argv.includes('-h')) {
     console.log(usage)
     return 0
   }
-  const known = new Set(['--tokens', '--pairs', '--json', '--help', '-h'])
+  const known = new Set(['--dist', '--browser', '--pairs', '--json', '--help', '-h'])
   const unknown = argv.filter((argument) => argument.startsWith('-') && !known.has(argument))
   if (unknown.length > 0) throw new Error(`unknown option: ${unknown[0]}`)
 
@@ -337,22 +362,23 @@ function main (argv) {
     const index = argv.indexOf(name)
     return index === -1 ? null : (argv[index + 1] ?? null)
   }
-  const tokenOption = optionValue('--tokens')
+  const distOption = optionValue('--dist')
+  const browserOption = optionValue('--browser')
   const pairsOption = optionValue('--pairs')
-  if (argv.includes('--tokens') && tokenOption === null) throw new Error('--tokens needs a file path')
   if (argv.includes('--pairs') && pairsOption === null) throw new Error('--pairs needs a file path')
 
-  const tokenPath = tokenOption === null ? DEFAULT_TOKENS : resolve(process.cwd(), tokenOption)
+  const tokenPath = distOption === null ? DEFAULT_DIST : resolve(process.cwd(), distOption)
   const pairsPath = pairsOption === null ? DEFAULT_PAIRS : resolve(process.cwd(), pairsOption)
 
-  const tokens = readTokens(tokenPath)
   const pairs = readPairs(pairsPath)
+  const names = [...new Set(pairs.flatMap((pair) => [pair.foreground, pair.background]))]
+  const tokens = await readTokens(tokenPath, browserOption, names)
   const results = measure(pairs, tokens)
   const failing = failures(results)
 
   if (argv.includes('--json')) {
     console.log(JSON.stringify({
-      tokenFile: tokenPath,
+      distDir: tokenPath,
       pairFile: pairsPath,
       pairs: results.length,
       failures: failing.length,
@@ -384,7 +410,7 @@ function main (argv) {
 }
 
 try {
-  process.exit(main(process.argv.slice(2)))
+  process.exit(await main(process.argv.slice(2)))
 } catch (error) {
   console.error(`check-contrast: ${error.message}`)
   console.error(usage)
