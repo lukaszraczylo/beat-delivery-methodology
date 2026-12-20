@@ -9,12 +9,16 @@
 //
 // No view may special-case an entry: the list is the whole contract.
 //
+// `evidence` is the tier the site draws: research (peer-reviewed) or practice
+// (a vendor, survey or self-reported practice report).
+//
 // Inline citation ids in use: deci-ryan-2000, mark-2005, desktime-2014,
 // mit-sloan-2017, rogelberg-2019, slack-workplace-lab-2017.
 
 export const references = [
   {
     id: 'deci-ryan-2000',
+    evidence: 'research',
     label: 'Deci, E. L., & Ryan, R. M. (2000). "The \'what\' and \'why\' of goal pursuits: Human needs and the self-determination of behavior." Psychological Inquiry, 11(4), 227–268.',
     work: 'Deci, E. L., & Ryan, R. M. (2000), Self-Determination Theory, Psychological Inquiry, 11(4).',
     locator: 'Psychological Inquiry, volume 11, issue 4, pages 227–268.',
@@ -24,6 +28,7 @@ export const references = [
   },
   {
     id: 'mark-2005',
+    evidence: 'research',
     label: 'Mark, G., González, V. M., & Hessian, J. (2005). "No Task Left Behind? Examining the Nature of Multitasking." Proceedings of CHI 2005, 1529–1537.',
     work: 'Mark, G., González, V. M., & Hessian, J. (2005), "No Task Left Behind? Examining the Nature of Multitasking", CHI 2005.',
     locator: 'ACM CHI 2005 conference proceedings, pages 1529–1537.',
@@ -33,6 +38,7 @@ export const references = [
   },
   {
     id: 'desktime-2014',
+    evidence: 'practice',
     label: 'DeskTime (2014). Analysis of its own tracked users: the most productive tenth of users worked in blocks of 52 minutes followed by 17-minute breaks.',
     work: 'DeskTime (2014), DeskTime blog analysis of its own tracked users.',
     locator: 'DeskTime blog, 2014, analysis of DeskTime\'s own tracked user data. DeskTime is the publisher of the study, so no third-party DOI exists; the blog post is the published work.',
@@ -41,6 +47,7 @@ export const references = [
   },
   {
     id: 'mit-sloan-2017',
+    evidence: 'practice',
     label: 'MIT Sloan Management Review (2017). "Meeting-Free Wednesdays": study of 76 companies that tried a meeting-free Wednesday.',
     work: 'MIT Sloan Management Review (2017), meeting-free Wednesdays study, 76 companies.',
     locator: 'MIT Sloan Management Review, 2017 issue, article on meeting-free Wednesdays (survey of 76 companies).',
@@ -49,6 +56,7 @@ export const references = [
   },
   {
     id: 'rogelberg-2019',
+    evidence: 'practice',
     label: 'Rogelberg, S. (2019). The Surprising Science of Meetings: How You Can Lead Your Team to Peak Performance. Oxford University Press.',
     work: 'Rogelberg, S. (2019), The Surprising Science of Meetings, Oxford University Press.',
     locator: 'Oxford University Press, 2019, ISBN 978-0-19-008948-7.',
@@ -57,6 +65,7 @@ export const references = [
   },
   {
     id: 'slack-workplace-lab-2017',
+    evidence: 'practice',
     label: 'Slack Workplace Lab (2017). Survey of knowledge workers on meeting load and productivity.',
     work: 'Slack Workplace Lab (2017), survey of knowledge workers on meeting load and productivity.',
     locator: 'Slack Workplace Lab research report, 2017, meeting load and productivity survey. Slack is the publisher, so no third-party DOI exists; the published report is the work.',

@@ -1,58 +1,23 @@
 <script setup>
-import { computed, reactive } from 'vue'
-import {
-  assessmentCategories,
-  assessmentQuestions,
-  beatRecommendations,
-  overallAssessment
-} from '@/data/assessment'
+import { Container, Tabs, TabsContent, TabsList, TabsTrigger } from '@perfect-design/ui'
+import { antiPatterns, whereItFits } from '@/data/manifesto'
+import { overallAssessment } from '@/data/assessment'
 import PageHeader from '@/components/layout/PageHeader.vue'
-import PageSection from '@/components/layout/PageSection.vue'
+import AssessmentWizard from '@/components/ui/AssessmentWizard.vue'
+import ChecklistCheck from '@/components/ui/ChecklistCheck.vue'
 
-const answers = reactive({})
-
-const questionsFor = (categoryId) => assessmentQuestions.filter((question) => question.category === categoryId)
-const maxFor = (categoryId) => questionsFor(categoryId).length * overallAssessment.scoring.perQuestionMax
-const scoreFor = (categoryId) =>
-  questionsFor(categoryId).reduce((total, question) => total + (answers[question.id] ?? 0), 0)
-const answeredIn = (categoryId) =>
-  questionsFor(categoryId).filter((question) => answers[question.id] !== undefined).length
-
-// The category rule is BEAT's own: below 40 percent of the category maximum is
-// low, 40 to 70 percent is medium, above 70 percent is high.
-const levelFor = (categoryId) => {
-  const ratio = scoreFor(categoryId) / maxFor(categoryId)
-  if (ratio < 0.4) return 'low'
-  if (ratio <= 0.7) return 'medium'
-  return 'high'
-}
-
-const totalScore = computed(() =>
-  assessmentQuestions.reduce((total, question) => total + (answers[question.id] ?? 0), 0)
-)
-const answeredCount = computed(
-  () => assessmentQuestions.filter((question) => answers[question.id] !== undefined).length
-)
-const complete = computed(() => answeredCount.value === assessmentQuestions.length)
-
-// The overall bands are absolute score ranges out of 48, BEAT's own choice.
-const bandFor = (score) => {
-  const cut = overallAssessment.scoring.bandCuts.find(
-    ([low, high]) => score >= low && score <= high
-  )
-  if (!cut) return null
-  return (
-    Object.values(overallAssessment).find(
-      (band) => band && Array.isArray(band.range) && band.title === cut.title
-    ) ?? null
-  )
-}
-
-const overallBand = computed(() => (complete.value ? bandFor(totalScore.value) : null))
-
-const reset = () => {
-  for (const question of assessmentQuestions) delete answers[question.id]
-}
+const driftItems = Object.values(antiPatterns).flat().map((item) => `${item.pattern}: ${item.looksLike}`)
+const fitReadings = [
+  { upTo: 0, text: 'None of the conditions hold yet. Start with the two you can change first.' },
+  { upTo: 1, text: 'One condition holds. Expect friction, and plan the missing ones.' },
+  { upTo: 2, text: 'Two conditions hold. A trial is reasonable.' },
+  { upTo: 3, text: 'All conditions hold. BEAT has fitted teams like yours.' }
+]
+const driftReadings = [
+  { upTo: 0, text: 'No drift seen.' },
+  { upTo: 3, text: 'A few patterns show. Raise them at the next Beat Close.' },
+  { upTo: 99, text: 'Many patterns show. Review the method at Beat Close before the next beat.' }
+]
 </script>
 
 <template>
@@ -60,110 +25,43 @@ const reset = () => {
     <PageHeader
       eyebrow="Applying BEAT"
       title="Team Assessment"
-      summary="Answer a short set of questions about how your team works. Score what your team does now, not what it intends to do."
+      summary="Score what your team does now, not what it intends to do. Three checks: how BEAT-like your practice is, whether BEAT fits your team, and whether a BEAT team has drifted."
     />
-
-    <PageSection
-      title="Questions"
-      :summary="`Answered so far: ${answeredCount}.`"
-    >
-      <div class="space-y-10">
-        <div v-for="category in assessmentCategories" :key="category.id">
-          <h3 class="flex items-center gap-2 text-heading font-semibold text-large">
-            <i :class="category.icon" class="text-accent" aria-hidden="true"></i>
-            {{ category.title }}
-          </h3>
-
-          <fieldset
-            v-for="question in questionsFor(category.id)"
-            :key="question.id"
-            class="mt-5 border-t border-border pt-4"
-          >
-            <legend class="text-title font-semibold text-large">{{ question.question }}</legend>
-            <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <label
-                v-for="option in question.options"
-                :key="option.value"
-                class="flex cursor-pointer items-start gap-2 border border-border px-3 py-2 text-body-base text-body hover:bg-muted"
-              >
-                <input
-                  v-model="answers[question.id]"
-                  type="radio"
-                  :name="`question-${question.id}`"
-                  :value="option.value"
-                  class="mt-1 h-4 w-4 accent-accent"
-                />
-                <span>
-                  <span class="font-semibold text-large">{{ option.label }}</span>
-                  <span class="block text-muted-foreground">{{ option.description }}</span>
-                </span>
-              </label>
-            </div>
-          </fieldset>
-        </div>
-      </div>
-    </PageSection>
-
-    <PageSection title="Your result">
-      <p v-if="!complete" class="text-body-base text-body">
-        Some questions are still unanswered. Each category
-        shows its recommendation once all of its questions are answered.
-      </p>
-
-      <div class="mt-6 space-y-8">
-        <div v-for="category in assessmentCategories" :key="category.id">
-          <template v-if="answeredIn(category.id) === questionsFor(category.id).length">
-            <h3 class="flex items-center gap-2 text-heading font-semibold text-large">
-              <i :class="category.icon" class="text-accent" aria-hidden="true"></i>
-              {{ category.title }}
-            </h3>
-            <p class="mt-1 text-body-base text-body">
-              {{ scoreFor(category.id) }} of {{ maxFor(category.id) }} points, level
-              <strong class="text-large">{{ levelFor(category.id) }}</strong>.
-            </p>
-            <p class="mt-2 max-w-prose text-title font-semibold text-large">
-              {{ beatRecommendations[category.id][levelFor(category.id)].title }}
-            </p>
-            <p class="mt-1 max-w-prose text-body-base text-body">
-              {{ beatRecommendations[category.id][levelFor(category.id)].description }}
-            </p>
-            <ul class="mt-3 list-disc space-y-1 pl-5 text-body-base text-body">
-              <li
-                v-for="recommendation in beatRecommendations[category.id][levelFor(category.id)].recommendations"
-                :key="recommendation"
-              >
-                {{ recommendation }}
-              </li>
-            </ul>
-            <p class="mt-3 max-w-prose border-l-2 border-accent pl-3 text-body-base text-muted-foreground">
-              {{ beatRecommendations[category.id][levelFor(category.id)].beatPrinciple }}
-            </p>
-          </template>
-        </div>
-      </div>
-
-      <div v-if="overallBand" class="mt-10 border-t border-border pt-6">
-        <h3 class="flex items-center gap-2 text-heading font-semibold text-large">
-          <i :class="overallBand.icon" class="text-accent" aria-hidden="true"></i>
-          Overall: {{ totalScore }} of {{ overallAssessment.scoring.maxScore }}
-        </h3>
-        <p class="mt-1 text-title font-semibold text-large">{{ overallBand.title }}</p>
-        <p class="mt-1 max-w-prose text-body-base text-body">{{ overallBand.description }}</p>
-        <p class="mt-2 max-w-prose text-body-base text-body">{{ overallBand.callToAction }}</p>
-      </div>
-
-      <button
-        type="button"
-        class="mt-8 inline-flex min-h-[44px] items-center border border-border px-4 py-2 text-body-base font-semibold text-large hover:bg-muted"
-        @click="reset"
-      >
-        Clear answers
-      </button>
-    </PageSection>
-
-    <PageSection title="How the score is calculated" :summary="overallAssessment.scoring.categoryThresholds">
-      <p class="max-w-prose text-body-base text-body">{{ overallAssessment.scoring.derivation }}</p>
-      <p class="mt-4 max-w-prose text-body-base text-body">{{ overallAssessment.validity.note }}</p>
-    </PageSection>
+    <section class="py-14 sm:py-20" aria-label="Assessments">
+      <Container size="6xl">
+        <Tabs default-value="assessment">
+          <TabsList class="mb-10" aria-label="Choose a check">
+            <TabsTrigger value="assessment">Team assessment</TabsTrigger>
+            <TabsTrigger value="fit">Fit check</TabsTrigger>
+            <TabsTrigger value="drift">Drift check</TabsTrigger>
+          </TabsList>
+          <TabsContent value="assessment"><AssessmentWizard /></TabsContent>
+          <TabsContent value="fit">
+            <ChecklistCheck
+              legend="Which of these describe your team?"
+              :items="whereItFits.worksFor"
+              :readings="fitReadings"
+              :caveat="`${whereItFits.note} This is an unscored reading aid, not a go or no-go gate.`"
+            />
+          </TabsContent>
+          <TabsContent value="drift">
+            <ChecklistCheck
+              legend="Which of these do you see on your team now?"
+              :items="driftItems"
+              :readings="driftReadings"
+              tone="warning"
+              caveat="Each pattern comes from the Anti-Patterns page, where it has a fix. The count is a prompt for a conversation, not a score."
+            />
+          </TabsContent>
+        </Tabs>
+      </Container>
+    </section>
+    <section class="border-t border-border py-14">
+      <Container size="6xl">
+        <h2 class="font-display text-3xl">How the score is calculated</h2>
+        <p class="mt-4 max-w-prose text-foreground/80">{{ overallAssessment.scoring.categoryThresholds }}</p>
+        <p class="mt-4 max-w-prose text-foreground/80">{{ overallAssessment.scoring.derivation }}</p>
+      </Container>
+    </section>
   </div>
 </template>

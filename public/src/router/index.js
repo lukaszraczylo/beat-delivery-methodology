@@ -47,6 +47,18 @@ export const routes = [
     meta: { title: 'Practices', section: 'method', sectionOrder: 2 }
   },
   {
+    path: '/method/operating-card',
+    name: 'OperatingCard',
+    component: () => import('@/views/OperatingCardView.vue'),
+    meta: { title: 'Operating Card', section: 'method', sectionOrder: 3 }
+  },
+  {
+    path: '/method/cheatsheet',
+    name: 'Cheatsheet',
+    component: () => import('@/views/CheatsheetView.vue'),
+    meta: { title: 'Cheat Sheet', section: 'method', sectionOrder: 4 }
+  },
+  {
     path: '/applying/onboarding',
     alias: ['/onboarding'],
     name: 'Onboarding',
@@ -61,6 +73,12 @@ export const routes = [
     meta: { title: 'Anti-Patterns', section: 'applying', sectionOrder: 2 }
   },
   {
+    path: '/applying/agents',
+    name: 'Agents',
+    component: () => import('@/views/AgentsView.vue'),
+    meta: { title: 'BEAT for agents', section: 'applying', sectionOrder: 4 }
+  },
+  {
     path: '/applying/assessment',
     alias: ['/assessment'],
     name: 'Assessment',
@@ -72,6 +90,18 @@ export const routes = [
     name: 'Reference',
     component: () => import('@/views/ReferenceView.vue'),
     meta: { title: 'Quick Reference', section: 'reference', sectionOrder: 1 }
+  },
+  {
+    path: '/reference/evidence',
+    name: 'Evidence',
+    component: () => import('@/views/EvidenceView.vue'),
+    meta: { title: 'Evidence', section: 'reference', sectionOrder: 2 }
+  },
+  {
+    path: '/reference/glossary',
+    name: 'Glossary',
+    component: () => import('@/views/GlossaryView.vue'),
+    meta: { title: 'Glossary', section: 'reference', sectionOrder: 3 }
   },
   {
     // Catch-all. An unknown path renders the not-found page, which names the

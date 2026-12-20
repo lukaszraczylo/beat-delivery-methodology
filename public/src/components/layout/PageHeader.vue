@@ -1,4 +1,6 @@
 <script setup>
+import { Container, Heading, Text } from '@perfect-design/ui'
+
 defineProps({
   title: { type: String, required: true },
   summary: { type: String, default: '' },
@@ -7,9 +9,11 @@ defineProps({
 </script>
 
 <template>
-  <header class="border-b border-border pb-6">
-    <p v-if="eyebrow" class="text-title font-medium text-muted-foreground">{{ eyebrow }}</p>
-    <h1 class="mt-1 text-display-sm font-semibold text-large">{{ title }}</h1>
-    <p v-if="summary" class="mt-4 max-w-prose text-body-lg text-body">{{ summary }}</p>
+  <header class="border-b border-border">
+    <Container size="6xl" class="pb-14 pt-16 sm:pt-24">
+      <p v-if="eyebrow" class="font-mono text-xs uppercase tracking-[.25em] text-primary">{{ eyebrow }}</p>
+      <Heading :level="1" class="display-lg mt-4 max-w-4xl">{{ title }}</Heading>
+      <Text v-if="summary" size="lg" tone="muted" class="mt-6 max-w-2xl">{{ summary }}</Text>
+    </Container>
   </header>
 </template>

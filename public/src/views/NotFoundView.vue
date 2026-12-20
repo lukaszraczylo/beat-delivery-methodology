@@ -1,4 +1,6 @@
 <script setup>
+import { Icon } from '@perfect-design/ui'
+import { iconFor } from '@/lib/icons'
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { sections } from '@/router'
@@ -25,23 +27,23 @@ const startPages = pagesInSection(sections.find((section) => section.id === 'sta
       summary="The address below does not match a page on this site."
     />
 
-    <p class="mt-6 text-body-lg text-large">
-      <i class="fas fa-circle-question mr-2 text-muted-foreground" aria-hidden="true"></i>
-      <span class="font-mono text-body-base break-all">{{ requestedPath }}</span>
+    <p class="mt-6 text-lg text-foreground">
+      <Icon :icon="iconFor('fa-circle-question')" class="mr-2 text-muted-foreground" />
+      <span class="font-mono text-base break-all">{{ requestedPath }}</span>
     </p>
 
-    <p class="mt-6 text-body-base text-body">
-      <RouterLink to="/" class="font-semibold text-accent underline underline-offset-4">
+    <p class="mt-6 text-base text-foreground/80">
+      <RouterLink to="/" class="font-semibold text-primary underline underline-offset-4">
         Go to the home page
       </RouterLink>
       or pick a page from the navigation above.
     </p>
 
     <nav aria-label="Start pages" class="mt-10 border-t border-border pt-6">
-      <h2 class="text-title font-semibold text-large">Start</h2>
+      <h2 class="text-xl font-display font-semibold text-foreground">Start</h2>
       <ul class="mt-2 space-y-1">
         <li v-for="page in startPages" :key="page.name">
-          <RouterLink :to="page.path" class="text-body-base text-accent underline underline-offset-4">
+          <RouterLink :to="page.path" class="text-base text-primary underline underline-offset-4">
             {{ page.meta.title }}
           </RouterLink>
         </li>
