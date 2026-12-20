@@ -849,6 +849,14 @@ The scoring rule is BEAT's own, not a research finding. The assessment is a self
 
 ---
 
+## Website development
+
+Use Node.js 22, the version used by the deploy workflow. Run `npm ci` and `npm run build` from `public/`.
+
+Run npm commands that update the lockfile from `public/` so npm reads [`public/.npmrc`](public/.npmrc). It uses the public npm registry for `@fortawesome` packages and omits `resolved` URLs for registry dependencies when npm rewrites the lockfile. This keeps local registry mirrors out of the committed lockfile.
+
+---
+
 ## License
 
 This manifesto is open for use and adaptation.
